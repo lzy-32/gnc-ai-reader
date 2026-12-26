@@ -33,10 +33,12 @@
 <input id="source" required autocomplete="username" placeholder="用户名/gnc-ai-data" autocapitalize="none" spellcheck="false">
 <label for="token">仅限数据仓库的只读令牌</label>
 <input id="token" required type="password" autocomplete="current-password" placeholder="github_pat_…" spellcheck="false">
-<p class="muted">在 GitHub 创建细粒度令牌，选择数据仓库，将 Contents 设为 Read-only。令牌仅在本次打开期间使用。</p>
+<p class="muted">在 GitHub 创建细粒度令牌，仅选择数据仓库，将 Contents 设为 Read-only。默认仅在本次打开期间使用。</p>
 <div class="row"><button class="primary" id="sync">立即同步</button>
 <a target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new">创建只读令牌 ↗</a></div>
 <label class="option"><input type="checkbox" id="auto" checked>返回应用或恢复联网时自动检查</label>
+<label class="option"><input type="checkbox" id="remember">在此设备记住令牌，启动时自动同步</label>
+<p class="muted" id="privacy" hidden>下次同步成功后保存。此域名下的其他网页也能访问同一存储空间，仅在你信任这些网页时开启。</p>
 </form>
 <p id="status" role="status"></p>
 <hr>

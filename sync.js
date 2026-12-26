@@ -13,15 +13,45 @@ function connectDB(){
     request.onerror=()=>reject(Error('本机数据库无法打开。请检查浏览器的存储权限。'));
   });
 }
-function store(action,value){
+function store(action,value,key='current'){
   return new Promise((resolve,reject)=>{
     const tx=database.transaction('archives',action==='get'?'readonly':'readwrite');
     const db=tx.objectStore('archives');
-    const op=action==='put'?db.put(value,'current'):db[action]('current');
+    const op=action==='put'?db.put(value,key):action==='clear'?db.clear():db[action](key);
     tx.oncomplete=()=>resolve(op.result);
     tx.onabort=()=>reject(Error('本机存储失败，请检查设备剩余空间。'));
   });
 }
+// Opt-in only. A non-exportable device key prevents plaintext in the archive.
+// Scripts served from this origin remain inside the same trust boundary.
+const remember=$('#remember');
+async function keepConnection(auth){
+  if(!remember.checked)return store('delete',null,'connection');
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(auth.token));
+  await store('put',{repo:auth.repo,key,iv,encrypted},'connection');
+}
+async function restoreConnection(){
+  const saved=await store('get',null,'connection');
+  if(!saved||saved.repo!==snapshot?.repo)return;
+  try{
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:saved.iv},saved.key,saved.encrypted);
+    session={repo:parseRepo(),token:new TextDecoder().decode(plain)};
+    remember.checked=true;
+    $('#privacy').hidden=false;
+    secret.required=false;
+    secret.placeholder='已连接，可直接同步';
+    if(navigator.onLine)protect(()=>sync(session));
+  }catch{message('请重新输入 GitHub 只读令牌。',true)}
+}
+remember.onchange=()=>{
+  $('#privacy').hidden=!remember.checked;
+  if(!remember.checked)protect(async()=>{
+    await store('delete',null,'connection');
+    message('已移除本机保存的令牌。');
+  });
+};
 function info(){
   $('#local').textContent=snapshot?
     [archive.records.length+' 条记录',archive.date,snapshot.repo||'本地文件','保存于 '+snapshot.time].join(' · '):
@@ -40,7 +70,7 @@ function openSync(){
 function chooseFile(){file.click()}
 function setBusy(value){
   busy=value;
-  for(const el of [source,secret,$('#sync'),$('#import')]) el.disabled=value;
+  for(const el of [source,secret,remember,$('#sync'),$('#import')]) el.disabled=value;
   info();
 }
 async function protect(fn){
@@ -67,7 +97,6 @@ async function install(text,repo='',etag=''){
   loadArchive(data);
   info();
   message('已保存 '+data.records.length+' 条记录，新增 '+added+' 条，更新 '+changed+' 条。');
-  if(dialog.open)dialog.close();
   navigator.storage?.persist?.().catch(()=>{});
 }
 function parseRepo(){
@@ -96,7 +125,11 @@ async function sync(auth){
     return;
   }
   if(!response.ok){
-    if([401,403,404].includes(response.status))session=null;
+    if([401,403,404].includes(response.status)){
+      session=null;
+      secret.required=true;
+      secret.placeholder='github_pat_…';
+    }
     const errors={401:'令牌无效或已过期。',403:'请检查 Contents 只读权限及 GitHub 请求限额。',404:'请核对仓库名、令牌授权和默认分支中的 GNC_AI.json。'};
     throw Error(errors[response.status]||'GitHub 返回 HTTP '+response.status+'。');
   }
@@ -117,18 +150,28 @@ $('#connection').onsubmit=event=>{
     if(!token.startsWith('github_pat_')) throw Error('请使用仅授权给数据仓库的 GitHub 细粒度令牌。');
     secret.value='';
     await sync({repo,token});
+    try{await keepConnection(session)}
+    catch{message('数据已同步，设备无法保存令牌。下次启动请重新输入。',true);return}
     secret.required=false;
     secret.placeholder='已连接，可直接同步';
+    if(dialog.open)dialog.close();
   });
 };
 $('#import').onclick=chooseFile;
 file.onchange=()=>{
   const selected=file.files[0]; file.value='';
-  if(selected)protect(async()=>{await install(await selected.text());session=null;secret.value='';secret.required=true;secret.placeholder='github_pat_…'});
+  if(selected)protect(async()=>{
+    await install(await selected.text());
+    await store('delete',null,'connection');
+    session=null;remember.checked=false;$('#privacy').hidden=true;
+    secret.value='';secret.required=true;secret.placeholder='github_pat_…';
+    if(dialog.open)dialog.close();
+  });
 };
 $('#clear').onclick=()=>protect(async()=>{
   if(!confirm('清除这台设备上的研究档案及当前连接？GitHub 仓库保持原样。'))return;
-  await store('delete');
+  await store('clear');
+  remember.checked=false;$('#privacy').hidden=true;
   session=null;snapshot=null;secret.value='';source.value='';loadArchive(null);
   message('已清除本机档案。');
   dialog.close();
@@ -144,6 +187,7 @@ async function start(){
     source.value=snapshot?.repo||(owner?owner+'/gnc-ai-data':'');
     loadArchive(snapshot?.data||null);
     $('#manage').disabled=false;
+    await restoreConnection();
   }catch(e){message(e.message||'本机数据读取失败。',true)}
 }
 start();

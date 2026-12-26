@@ -1,6 +1,6 @@
 'use strict';
 const prefix='gnc-ai-reader-'+self.registration.scope+'-';
-const current=prefix+'65c2448dfa8a154fcdc0';
+const current=prefix+'15928aea27374134c620';
 const assets=['./','./index.html','./style.css','./validate.js','./archive.js','./sync.js','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 const urls=new Set(assets.map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil((async()=>{
