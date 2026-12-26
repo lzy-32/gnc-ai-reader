@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173f67">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GNC 研究档案">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>智能飞行器制导、导航与控制技术研究及工程应用追踪</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script src="./validate.js" defer></script>
+<script src="./archive.js" defer></script>
+<script src="./sync.js" defer></script>
+</head>
+<body>
+<header>
+<div class="mast"><h1>智能飞行器制导、导航与控制技术研究及工程应用追踪</h1>
+<button id="manage" aria-haspopup="dialog">同步与导入</button></div>
+<nav aria-label="档案视图"><button class="on">研究档案</button><button>项目对比</button><button>受控词表</button><span id="date"></span></nav>
+<div id="notice" role="status"></div>
+</header>
+<main></main>
+<dialog aria-labelledby="syncTitle">
+<div class="row"><h2 id="syncTitle">同步与导入</h2><button id="close" class="end">关闭</button></div>
+<p id="local"></p>
+<form id="connection" autocomplete="on">
+<label for="source">GitHub 私有仓库</label>
+<input id="source" required autocomplete="username" placeholder="用户名/gnc-ai-data" autocapitalize="none" spellcheck="false">
+<label for="token">仅限数据仓库的只读令牌</label>
+<input id="token" required type="password" autocomplete="current-password" placeholder="github_pat_…" spellcheck="false">
+<p class="muted">在 GitHub 创建细粒度令牌，选择数据仓库，将 Contents 设为 Read-only。令牌仅在本次打开期间使用。</p>
+<div class="row"><button class="primary" id="sync">立即同步</button>
+<a target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new">创建只读令牌 ↗</a></div>
+<label class="option"><input type="checkbox" id="auto" checked>返回应用或恢复联网时自动检查</label>
+</form>
+<p id="status" role="status"></p>
+<hr>
+<div class="row"><button id="import">导入本地 JSON</button><button id="clear" class="end">清除本机数据</button></div>
+<input type="file" accept=".json,application/json" id="file" hidden>
+<p id="offline" class="muted"></p>
+</dialog>
+</body></html>
